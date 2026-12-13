@@ -24,16 +24,10 @@ jobs:
           pip install maturin
           cargo install cargo-ndk
 
-      - name: Setup Android NDK
-        run: |
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> $GITHUB_ENV
-          echo "NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> $GITHUB_ENV
-
       - name: Build wheel with cargo-ndk
         run: |
-          # 使用 cargo-ndk 接管编译，它会自动处理所有乱七八糟的链接器路径
+          # 不用手动设 NDK 路径了，cargo-ndk 会自动找当前系统里的版本
           cargo ndk --target arm64-v8a build --release
-          # 编译完后，让 maturin 打包生成的 .so 文件
           maturin build --release --target aarch64-linux-android --out dist --interpreter python3.14
 
       - name: Retag wheel for Termux
