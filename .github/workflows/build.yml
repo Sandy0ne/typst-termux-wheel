@@ -18,18 +18,22 @@ jobs:
         with:
           python-version: '3.14'
 
-      - name: Install Rust, maturin and cargo-ndk
+      - name: Install Rust and maturin
         run: |
           rustup target add aarch64-linux-android
           pip install maturin
-          cargo install cargo-ndk
 
-      - name: Build wheel with cargo-ndk
+      - name: Build wheel
+        env:
+          # 核心：告诉 pyo3 我们是在交叉编译
+          PYO3_CROSS: 1
+          PYO3_CROSS_LIB_DIR: "/opt/hostedtoolcache/Python/3.14.10/x64/lib"
+          # 直接指定云端真实的 NDK 27 路径
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: "$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+          CC_aarch64_linux_android: "$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+          AR_aarch64_linux_android: "$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
         run: |
-          # 让 cargo-ndk 提供 Android 编译环境，然后直接让 maturin 编译
-          # 关键点：设置 PYO3_CROSS=1 并加上 extension-module 特性，阻止链接 libpython
-          export PYO3_CROSS=1
-          cargo ndk -t arm64-v8a -- maturin build --release --target aarch64-linux-android --out dist --interpreter python3.14 --features pyo3/extension-module
+          maturin build --release --target aarch64-linux-android --out dist --interpreter python3.14 --features pyo3/extension-module
 
       - name: Retag wheel for Termux
         run: |
