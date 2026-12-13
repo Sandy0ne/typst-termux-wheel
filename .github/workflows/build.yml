@@ -13,6 +13,12 @@ jobs:
           repository: messense/typst-py
           ref: v0.15.1
 
+      - name: Copy cargo config
+        run: |
+          # 把咱们写的 config 塞进下载的 typst-py 源码目录里
+          mkdir -p .cargo
+          cp /home/runner/work/typst-termux-wheel/typst-termux-wheel/.cargo/config.toml .cargo/config.toml
+
       - name: Setup Python 3.14
         uses: actions/setup-python@v5
         with:
@@ -26,12 +32,11 @@ jobs:
 
       - name: Build C library with cargo-ndk
         run: |
-          # cargo-ndk 会完美处理所有路径和 C 编译器环境变量，包括 OpenSSL 的
+          # 这步现在有了 config 保护，不会再报找不到 python3.8
           cargo ndk -t arm64-v8a build --release --features pyo3/extension-module
 
       - name: Build wheel with maturin
         run: |
-          # 此时底层的 C 库已经编好，maturin 只需要打包，不会再去调 C 编译器
           maturin build --release --target aarch64-linux-android --out dist --interpreter python3.14 --features pyo3/extension-module
 
       - name: Retag wheel for Termux
