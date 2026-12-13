@@ -13,11 +13,12 @@ jobs:
           repository: messense/typst-py
           ref: v0.15.1
 
-      - name: Copy cargo config
+      - name: Create Cargo Config
         run: |
-          # 把咱们写的 config 塞进下载的 typst-py 源码目录里
+          # 云端直接生成 .cargo 文件夹和配置文件
           mkdir -p .cargo
-          cp /home/runner/work/typst-termux-wheel/typst-termux-wheel/.cargo/config.toml .cargo/config.toml
+          echo '[target.aarch64-linux-android]' > .cargo/config.toml
+          echo 'rustflags = ["-C", "link-arg=-Wl,--unresolved-symbols=ignore-all"]' >> .cargo/config.toml
 
       - name: Setup Python 3.14
         uses: actions/setup-python@v5
@@ -32,7 +33,6 @@ jobs:
 
       - name: Build C library with cargo-ndk
         run: |
-          # 这步现在有了 config 保护，不会再报找不到 python3.8
           cargo ndk -t arm64-v8a build --release --features pyo3/extension-module
 
       - name: Build wheel with maturin
