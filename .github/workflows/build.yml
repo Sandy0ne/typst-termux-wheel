@@ -13,27 +13,20 @@ jobs:
           repository: messense/typst-py
           ref: v0.15.1
 
-      - name: Setup Python 3.14
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.14'
-
-      - name: Install Rust and maturin
-        run: |
-          rustup target add aarch64-linux-android
-          pip install maturin
-
-      - name: Build wheel
+      - name: Build wheels
+        uses: messense/maturin-action@v1
         env:
-          # 核心：告诉 pyo3 我们是在交叉编译
-          PYO3_CROSS: 1
-          PYO3_CROSS_LIB_DIR: "/opt/hostedtoolcache/Python/3.14.10/x64/lib"
-          # 直接指定云端真实的 NDK 27 路径
-          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: "$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
-          CC_aarch64_linux_android: "$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
-          AR_aarch64_linux_android: "$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
-        run: |
-          maturin build --release --target aarch64-linux-android --out dist --interpreter python3.14 --features pyo3/extension-module
+          # 强制指定 OpenSSL 的编译器，解决 NDROID_NDK_ROOT 拼写损坏的问题
+          CC_aarch64_linux_android: "${{ env.ANDROID_NDK_ROOT }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+          AR_aarch64_linux_android: "${{ env.ANDROID_NDK_ROOT }}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+          # 告诉 openssl-sys 不要用 pkg-config 找系统库
+          OPENSSL_NO_VENDOR: 1
+          # 为了以防万一，把 openssl 源码打包进项目里自己编
+          OPENSSL_STATIC: 1
+        with:
+          target: aarch64-linux-android
+          manylinux: "off"
+          args: --release --out dist --interpreter python3.14 --features openssl/vendored
 
       - name: Retag wheel for Termux
         run: |
