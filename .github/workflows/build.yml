@@ -18,23 +18,22 @@ jobs:
         with:
           python-version: '3.14'
 
-      - name: Install Rust and maturin
+      - name: Install Rust, maturin and cargo-ndk
         run: |
           rustup target add aarch64-linux-android
           pip install maturin
+          cargo install cargo-ndk
 
-      - name: Setup Android NDK & Env
+      - name: Setup Android NDK
         run: |
-          NDK_BIN="$ANDROID_HOME/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          echo "NDK_BIN=$NDK_BIN" >> $GITHUB_ENV
-          # 注意这里的环境变量名使用了连字符，这是 Rust 交叉编译认准的格式
-          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$NDK_BIN/aarch64-linux-android24-clang" >> $GITHUB_ENV
-          echo "CC_aarch64-linux-android=$NDK_BIN/aarch64-linux-android24-clang" >> $GITHUB_ENV
-          echo "CXX_aarch64-linux-android=$NDK_BIN/aarch64-linux-android24-clang++" >> $GITHUB_ENV
-          echo "AR_aarch64-linux-android=$NDK_BIN/llvm-ar" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> $GITHUB_ENV
+          echo "NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> $GITHUB_ENV
 
-      - name: Build wheel
+      - name: Build wheel with cargo-ndk
         run: |
+          # 使用 cargo-ndk 接管编译，它会自动处理所有乱七八糟的链接器路径
+          cargo ndk --target arm64-v8a build --release
+          # 编译完后，让 maturin 打包生成的 .so 文件
           maturin build --release --target aarch64-linux-android --out dist --interpreter python3.14
 
       - name: Retag wheel for Termux
