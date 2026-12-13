@@ -26,9 +26,10 @@ jobs:
 
       - name: Build wheel with cargo-ndk
         run: |
-          # 不用手动设 NDK 路径了，cargo-ndk 会自动找当前系统里的版本
-          cargo ndk --target arm64-v8a build --release
-          maturin build --release --target aarch64-linux-android --out dist --interpreter python3.14
+          # 让 cargo-ndk 提供 Android 编译环境，然后直接让 maturin 编译
+          # 关键点：设置 PYO3_CROSS=1 并加上 extension-module 特性，阻止链接 libpython
+          export PYO3_CROSS=1
+          cargo ndk -t arm64-v8a -- maturin build --release --target aarch64-linux-android --out dist --interpreter python3.14 --features pyo3/extension-module
 
       - name: Retag wheel for Termux
         run: |
