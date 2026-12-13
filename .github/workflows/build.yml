@@ -1,0 +1,48 @@
+name: Build typst for Termux
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout typst-py source
+        uses: actions/checkout@v4
+        with:
+          repository: messense/typst-py
+          ref: v0.15.1
+
+      - name: Setup Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install Rust and maturin
+        run: |
+          rustup target add aarch64-linux-android
+          pip install maturin
+
+      - name: Setup Android NDK
+        run: |
+          NDK_BIN="$ANDROID_HOME/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$NDK_BIN/aarch64-linux-android24-clang" >> $GITHUB_ENV
+          echo "CC_aarch64_linux_android=$NDK_BIN/aarch64-linux-android24-clang" >> $GITHUB_ENV
+          echo "AR_aarch64_linux_android=$NDK_BIN/llvm-ar" >> $GITHUB_ENV
+
+      - name: Build wheel
+        run: |
+          maturin build --release --target aarch64-linux-android --out dist --interpreter python3.14
+
+      - name: Retag wheel for Termux
+        run: |
+          cd dist
+          for f in *.whl; do
+            mv "$f" "$(echo "$f" | sed 's/-[^-]*\.whl$/-linux_aarch64.whl/')"
+          done
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: typst-termux-wheel
+          path: dist/*.whl
